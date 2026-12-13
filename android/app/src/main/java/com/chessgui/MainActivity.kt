@@ -1,0 +1,58 @@
+package com.chessgui
+
+import android.graphics.Color
+import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chessgui.ui.GameScreen
+import com.chessgui.ui.NewGameScreen
+import com.chessgui.ui.theme.ChessTheme
+import com.chessgui.ui.theme.Chess
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent { ChessApp(this) }
+    }
+}
+
+@Composable
+private fun ChessApp(activity: ComponentActivity) {
+    val vm: GameViewModel = viewModel()
+    ChessTheme(appearance = vm.settings.appearance) {
+        val dark = Chess.colors.isDark
+        // Status and navigation bar icons follow the app's own light/dark choice.
+        DisposableEffect(dark) {
+            val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+            else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            onDispose { }
+        }
+
+        // Pause the chess clock while the app is in the background.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppHidden() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppShown() }
+
+        // A short buzz on every move (when Vibrate is on).
+        val view = LocalView.current
+        LaunchedEffect(vm.hapticTick) {
+            if (vm.hapticTick > 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
+
+        when (vm.screen) {
+            Screen.NEW_GAME -> NewGameScreen(vm)
+            Screen.GAME -> GameScreen(vm)
+        }
+    }
+}

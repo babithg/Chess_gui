@@ -1,0 +1,10 @@
+# Claude Code settings and notes (kept local)
+.claude/
+CLAUDE.md
+
+# Browser test output
+.playwright-mcp/
+
+# OS files
+Thumbs.db
+.DS_Store

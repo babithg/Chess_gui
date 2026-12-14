@@ -1,6 +1,6 @@
-# Chess for Android
+# BG Chess for Android
 
-Native Kotlin + Jetpack Compose port of the browser game in this repository.
+Native Kotlin + Jetpack Compose port of the browser game on the `main` branch.
 
 ## Layout
 

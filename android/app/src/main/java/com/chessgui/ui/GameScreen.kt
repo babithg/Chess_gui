@@ -89,7 +89,8 @@ fun GameScreen(vm: GameViewModel) {
             // ---- Players and board: the board takes what space is left, up to the screen width ----
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
                 val reserved = 58.dp * 2 + 44.dp + 12.dp * 3 + (if (state.reviewing) 56.dp else 0.dp)
-                val boardSize = min(maxWidth, maxHeight - reserved).coerceAtLeast(160.dp)
+                // `this.` makes the scope use explicit: Lint's UnusedBoxWithConstraintsScope check misses implicit receivers.
+                val boardSize = min(this.maxWidth, this.maxHeight - reserved).coerceAtLeast(160.dp)
                 Column(
                     Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),

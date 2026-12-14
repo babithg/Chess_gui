@@ -69,7 +69,8 @@ fun ChessBoard(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) {
             val density = LocalDensity.current
-            val boardPx = constraints.maxWidth.toFloat()
+            // `this.` makes the scope use explicit: Lint's UnusedBoxWithConstraintsScope check misses implicit receivers.
+            val boardPx = this.constraints.maxWidth.toFloat()
             val sqPx = boardPx / 8f
             val sqDp = with(density) { sqPx.toDp() }
             val flipped = state.flipped

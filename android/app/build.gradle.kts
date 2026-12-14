@@ -9,7 +9,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.chessgui"
+        // The id the app is installed and published under. The Kotlin code keeps the
+        // com.chessgui package (namespace above); the two don't have to match.
+        applicationId = "com.bgbabith.chess"
         minSdk = 26          // Android 8.0: needed for the variable Fredoka font
         targetSdk = 35
         versionCode = 1

@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.chessgui.GameViewModel
 import com.chessgui.PlayerInfo
+import com.chessgui.R
 import com.chessgui.engine.Piece
 import com.chessgui.engine.PieceType
 import com.chessgui.ui.theme.Appearance
@@ -71,7 +73,7 @@ fun GameScreen(vm: GameViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Chess", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.app_name), Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 CircleIconButton(
                     icon = if (c.isDark) ChessIcons.Sun else ChessIcons.Moon,
                     description = if (c.isDark) "Switch to light mode" else "Switch to dark mode",

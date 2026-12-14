@@ -6,7 +6,8 @@ Native Kotlin + Jetpack Compose port of the browser game in this repository.
 
 - `engine/`: pure Kotlin chess rules, notation, computer player and clock. It's a
   plain JVM included build, so it builds and tests without the Android SDK.
-- `app/`: the Compose app (package `com.chessgui`, minSdk 26, targetSdk 35).
+- `app/`: the Compose app "BG Chess" (application id `com.bgbabith.chess`, Kotlin package
+  `com.chessgui`, minSdk 26, targetSdk 35).
 
 ## Build
 

@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chessgui.GameViewModel
 import com.chessgui.Mode
+import com.chessgui.R
 import com.chessgui.SideChoice
 import com.chessgui.engine.ClockPreset
 import com.chessgui.engine.Level
@@ -72,7 +74,7 @@ fun NewGameScreen(vm: GameViewModel) {
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text("Chess", fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.app_name), fontSize = 36.sp, fontWeight = FontWeight.Bold)
                     Text("Who are you playing against?", fontSize = 16.sp, color = c.inkSoft)
                 }
                 CircleIconButton(ChessIcons.Settings, "Settings", onClick = { showSettings = true })

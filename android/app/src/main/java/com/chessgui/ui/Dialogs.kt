@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -58,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.chessgui.EndGameOptions
 import com.chessgui.GameOverInfo
 import com.chessgui.Settings
+import com.chessgui.R
 import com.chessgui.engine.Piece
 import com.chessgui.engine.PieceType
 import com.chessgui.engine.Side
@@ -268,7 +270,7 @@ fun ExitDialog(gameInProgress: Boolean, onExit: () -> Unit, onStay: () -> Unit) 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Leave Chess?", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Leave ${stringResource(R.string.app_name)}?", fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 if (gameInProgress) "The game you're playing will be lost." else "You can start a new game any time.",
                 fontSize = 14.sp,

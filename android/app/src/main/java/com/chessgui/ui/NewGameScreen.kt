@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,6 +41,7 @@ import com.chessgui.engine.Level
 import com.chessgui.engine.Piece
 import com.chessgui.engine.PieceType
 import com.chessgui.engine.Side
+import com.chessgui.ui.theme.Appearance
 import com.chessgui.ui.theme.Chess
 
 @Composable
@@ -68,7 +70,17 @@ fun NewGameScreen(vm: GameViewModel) {
                     Text("Chess", fontSize = 36.sp, fontWeight = FontWeight.Bold)
                     Text("Who are you playing against?", fontSize = 16.sp, color = c.inkSoft)
                 }
-                if (vm.hasGame) CircleIconButton(ChessIcons.Close, "Back to the game", onClick = vm::backToGame)
+                // Light / dark switch, like the sun/moon button in the web game's header.
+                val dark = c.isDark
+                CircleIconButton(
+                    icon = if (dark) ChessIcons.Sun else ChessIcons.Moon,
+                    description = if (dark) "Switch to light mode" else "Switch to dark mode",
+                    onClick = { vm.updateSettings { it.copy(appearance = if (dark) Appearance.LIGHT else Appearance.DARK) } },
+                )
+                if (vm.hasGame) {
+                    Spacer(Modifier.width(8.dp))
+                    CircleIconButton(ChessIcons.Close, "Back to the game", onClick = vm::backToGame)
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

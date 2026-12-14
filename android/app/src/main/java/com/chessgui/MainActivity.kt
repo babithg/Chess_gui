@@ -2,7 +2,6 @@ package com.chessgui
 
 import android.graphics.Color
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,9 +44,9 @@ private fun ChessApp(activity: ComponentActivity) {
         LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppShown() }
 
         // A short buzz on every move (when Vibrate is on).
-        val view = LocalView.current
+        val haptics = remember { Haptics(activity) }
         LaunchedEffect(vm.hapticTick) {
-            if (vm.hapticTick > 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            if (vm.hapticTick > 0) haptics.moveBuzz()
         }
 
         when (vm.screen) {

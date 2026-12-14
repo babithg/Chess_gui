@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -45,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.chessgui.EndGameOptions
 import com.chessgui.GameOverInfo
 import com.chessgui.Settings
@@ -130,6 +133,7 @@ fun SettingsSheet(
     onChange: ((Settings) -> Settings) -> Unit,
     canEndGame: Boolean,
     onEndGame: () -> Unit,
+    onShowLicences: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val c = Chess.colors
@@ -213,8 +217,70 @@ fun SettingsSheet(
                 }
             }
 
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClick = onShowLicences)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Open-source licences", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Pieces, font and libraries used in this app", fontSize = 12.sp, color = c.inkSoft)
+                }
+                Icon(ChessIcons.Next, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.inkSoft)
+            }
+
             InkButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), fill = c.inverse, contentColor = c.inverseText, shadow = 0.dp) {
                 ButtonText("Done")
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------
+// Open-source licences
+// ----------------------------------------------------------------------
+
+/** The notices list, then each full licence text, all read from assets/licenses/. */
+private val LicenceFiles = listOf(
+    "THIRD_PARTY_NOTICES.md",
+    "cburnett-pieces-BSD-3-Clause.txt",
+    "fredoka-OFL.txt",
+    "apache-2.0.txt",
+)
+
+@Composable
+fun LicencesDialog(onDismiss: () -> Unit) {
+    val c = Chess.colors
+    val assets = LocalContext.current.assets
+    val texts = remember {
+        LicenceFiles.map { name ->
+            name to runCatching { assets.open("licenses/$name").bufferedReader().use { it.readText() } }.getOrDefault("")
+        }
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(c.paper)
+                .systemBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Open-source licences", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                CircleIconButton(ChessIcons.Close, "Close", onClick = onDismiss)
+            }
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                for ((name, text) in texts) {
+                    if (name != LicenceFiles.first()) FieldLabel(name)
+                    Text(text, fontSize = 12.sp, lineHeight = 16.sp)
+                }
             }
         }
     }

@@ -59,6 +59,7 @@ fun GameScreen(vm: GameViewModel) {
     val c = Chess.colors
     var showSettings by remember { mutableStateOf(false) }
     var showEndGame by remember { mutableStateOf(false) }
+    var showLicences by remember { mutableStateOf(false) }
 
     BackHandler(enabled = state.reviewing) { vm.exitReview() }
 
@@ -158,8 +159,12 @@ fun GameScreen(vm: GameViewModel) {
             onChange = vm::updateSettings,
             canEndGame = state.canEndGame,
             onEndGame = { showSettings = false; showEndGame = true },
+            onShowLicences = { showSettings = false; showLicences = true },
             onDismiss = { showSettings = false },
         )
+    }
+    if (showLicences) {
+        LicencesDialog(onDismiss = { showLicences = false })
     }
     if (showEndGame) {
         val options = vm.endGameOptions()

@@ -133,6 +133,7 @@ fun SettingsSheet(
     onChange: ((Settings) -> Settings) -> Unit,
     canEndGame: Boolean,
     onEndGame: () -> Unit,
+    onNewGame: () -> Unit,
     onShowLicences: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -215,6 +216,16 @@ fun SettingsSheet(
                         ButtonText("End game")
                     }
                 }
+            } else {
+                // The game is over: the only way on is a new game.
+                Column {
+                    FieldLabel("This game is over")
+                    InkButton(onClick = onNewGame, modifier = Modifier.fillMaxWidth(), fill = c.sun, contentColor = c.onSun, shadow = 0.dp) {
+                        Icon(ChessIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp), tint = c.onSun)
+                        Spacer(Modifier.width(8.dp))
+                        ButtonText("New game")
+                    }
+                }
             }
 
             Row(
@@ -234,6 +245,40 @@ fun SettingsSheet(
 
             InkButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), fill = c.inverse, contentColor = c.inverseText, shadow = 0.dp) {
                 ButtonText("Done")
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------
+// Leave the app (system Back on the main screens)
+// ----------------------------------------------------------------------
+
+@Composable
+fun ExitDialog(gameInProgress: Boolean, onExit: () -> Unit, onStay: () -> Unit) {
+    val c = Chess.colors
+    Dialog(onDismissRequest = onStay) {
+        Column(
+            Modifier
+                .widthIn(max = 340.dp)
+                .ink(c.paper, c.line, RoundedCornerShape(20.dp), border = 3.dp, shadow = 5.dp)
+                .padding(horizontal = 22.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Leave Chess?", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (gameInProgress) "The game you're playing will be lost." else "You can start a new game any time.",
+                fontSize = 14.sp,
+                color = c.inkSoft,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(4.dp))
+            InkButton(onClick = onStay, modifier = Modifier.fillMaxWidth(), fill = c.sun, contentColor = c.onSun, shadow = 3.dp) {
+                ButtonText("Stay")
+            }
+            InkButton(onClick = onExit, modifier = Modifier.fillMaxWidth(), fill = c.paper, contentColor = c.rose, shadow = 0.dp) {
+                ButtonText("Exit")
             }
         }
     }

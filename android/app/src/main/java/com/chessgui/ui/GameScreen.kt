@@ -135,7 +135,6 @@ fun GameScreen(vm: GameViewModel) {
                     onUndo = vm::undo,
                     onFlip = vm::flip,
                     onReview = vm::enterReview,
-                    onNewGame = vm::openNewGame,
                 )
             }
         }
@@ -159,6 +158,7 @@ fun GameScreen(vm: GameViewModel) {
             onChange = vm::updateSettings,
             canEndGame = state.canEndGame,
             onEndGame = { showSettings = false; showEndGame = true },
+            onNewGame = { showSettings = false; vm.openNewGame() },
             onShowLicences = { showSettings = false; showLicences = true },
             onDismiss = { showSettings = false },
         )
@@ -288,7 +288,6 @@ private fun ActionBar(
     onUndo: () -> Unit,
     onFlip: () -> Unit,
     onReview: () -> Unit,
-    onNewGame: () -> Unit,
 ) {
     val c = Chess.colors
     Column(Modifier.fillMaxWidth().background(c.paper)) {
@@ -297,7 +296,6 @@ private fun ActionBar(
             ActionItem(ChessIcons.Undo, "Take back", canUndo, onUndo)
             ActionItem(ChessIcons.Flip, "Flip", true, onFlip)
             ActionItem(ChessIcons.Review, "Review", canReview, onReview)
-            ActionItem(ChessIcons.Plus, "New game", true, onNewGame, primary = true)
         }
     }
 }

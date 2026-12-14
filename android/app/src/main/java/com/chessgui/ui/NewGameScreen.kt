@@ -48,7 +48,7 @@ import com.chessgui.ui.theme.Chess
 fun NewGameScreen(vm: GameViewModel) {
     val c = Chess.colors
     val s = vm.setup
-    BackHandler(enabled = vm.hasGame) { vm.backToGame() }
+    BackHandler(enabled = vm.hasLiveGame) { vm.backToGame() }
 
     Column(
         Modifier
@@ -77,7 +77,7 @@ fun NewGameScreen(vm: GameViewModel) {
                     description = if (dark) "Switch to light mode" else "Switch to dark mode",
                     onClick = { vm.updateSettings { it.copy(appearance = if (dark) Appearance.LIGHT else Appearance.DARK) } },
                 )
-                if (vm.hasGame) {
+                if (vm.hasLiveGame) {
                     Spacer(Modifier.width(8.dp))
                     CircleIconButton(ChessIcons.Close, "Back to the game", onClick = vm::backToGame)
                 }

@@ -4,15 +4,20 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chessgui.ui.ExitDialog
 import com.chessgui.ui.GameScreen
 import com.chessgui.ui.NewGameScreen
 import com.chessgui.ui.theme.ChessTheme
@@ -49,9 +54,22 @@ private fun ChessApp(activity: ComponentActivity) {
             if (vm.hapticTick > 0) haptics.moveBuzz()
         }
 
+        // System Back on a main screen asks before leaving. Screens and dialogs that handle
+        // Back themselves (review mode, sheets, dialogs) are composed later and take priority.
+        var askExit by remember { mutableStateOf(false) }
+        BackHandler { askExit = true }
+
         when (vm.screen) {
             Screen.NEW_GAME -> NewGameScreen(vm)
             Screen.GAME -> GameScreen(vm)
+        }
+
+        if (askExit) {
+            ExitDialog(
+                gameInProgress = vm.hasLiveGame,
+                onExit = { askExit = false; activity.finish() },
+                onStay = { askExit = false },
+            )
         }
     }
 }

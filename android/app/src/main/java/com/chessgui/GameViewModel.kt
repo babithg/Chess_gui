@@ -111,6 +111,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     val hasGame: Boolean get() = game != null
 
+    /** A game is open and not finished. A finished game stays finished: no going back to it, no take-back. */
+    val hasLiveGame: Boolean get() = game?.isOver == false
+
     private var game: Game? = null
     private var clock = ChessClock(ClockPreset.OFF)
     private var mode = Mode.COMPUTER
@@ -447,14 +450,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val humanLost = mode == Mode.COMPUTER && winner != humanSide
                 val (title, detail) = when (r.reason) {
                     WinReason.TIME -> if (mode == Mode.COMPUTER) {
-                        if (humanLost) "Out of time" to "Your clock ran out. Try a longer time control, or take back a move."
+                        if (humanLost) "Out of time" to "Your clock ran out. Try a longer time control next time."
                         else "You win!" to "The computer ran out of time."
                     } else "${name(winner)} wins!" to "${name(loser)} ran out of time."
                     WinReason.RESIGNATION -> if (mode == Mode.COMPUTER) {
                         "You resigned" to "The computer wins this one. Review the moves to see where it turned."
                     } else "${name(winner)} wins!" to "${name(loser)} resigned."
                     WinReason.CHECKMATE -> if (mode == Mode.COMPUTER) {
-                        if (humanLost) "The computer wins" to "Checkmate. Take back a move to try another line, or start over."
+                        if (humanLost) "The computer wins" to "Checkmate. Review the moves to see where it turned."
                         else "You win!" to "Checkmate in $moves moves against the ${level.label.lowercase()} computer."
                     } else "${name(winner)} wins!" to "Checkmate in $moves moves."
                 }
@@ -657,7 +660,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             pos.legalMoves().filter { it.from == sel }.map { it.to }.toSet()
         } else emptySet()
         val bottomSide = if (flipped) Side.BLACK else Side.WHITE
-        val canUndo = !reviewing && !thinking && g.moves.isNotEmpty() &&
+        val canUndo = !g.isOver && !reviewing && !thinking && g.moves.isNotEmpty() &&
             (mode == Mode.FRIEND || g.moves.any { it.side == humanSide })
 
         ui = GameUi(

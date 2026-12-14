@@ -126,16 +126,28 @@ fun PromotionSheet(side: Side, onChoose: (PieceType) -> Unit, onCancel: () -> Un
 // Settings
 // ----------------------------------------------------------------------
 
+/** What the Settings sheet offers for the current game, if anything. */
+enum class GameSection {
+    /** Launch page or a replayed game: no game controls. */
+    NONE,
+    /** A game in progress: End game. */
+    LIVE,
+    /** A finished game on screen: New game. */
+    OVER,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
     settings: Settings,
     onChange: ((Settings) -> Settings) -> Unit,
-    canEndGame: Boolean,
-    onEndGame: () -> Unit,
-    onNewGame: () -> Unit,
+    section: GameSection,
     onShowLicences: () -> Unit,
     onDismiss: () -> Unit,
+    onEndGame: () -> Unit = {},
+    onNewGame: () -> Unit = {},
+    /** Shown only on the launch page. */
+    onShowHistory: (() -> Unit)? = null,
 ) {
     val c = Chess.colors
     ModalBottomSheet(
@@ -201,7 +213,7 @@ fun SettingsSheet(
                 onChange { it.copy(showLegalMoves = v) }
             }
 
-            if (canEndGame) {
+            if (section == GameSection.LIVE) {
                 Column {
                     FieldLabel("This game")
                     InkButton(
@@ -216,7 +228,7 @@ fun SettingsSheet(
                         ButtonText("End game")
                     }
                 }
-            } else {
+            } else if (section == GameSection.OVER) {
                 // The game is over: the only way on is a new game.
                 Column {
                     FieldLabel("This game is over")
@@ -228,20 +240,10 @@ fun SettingsSheet(
                 }
             }
 
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = onShowLicences)
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Open-source licences", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Pieces, font and libraries used in this app", fontSize = 12.sp, color = c.inkSoft)
-                }
-                Icon(ChessIcons.Next, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.inkSoft)
+            if (onShowHistory != null) {
+                LinkRow("Game history", "Leaderboard and past games", onShowHistory)
             }
+            LinkRow("Open-source licences", "Pieces, font and libraries used in this app", onShowLicences)
 
             InkButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), fill = c.inverse, contentColor = c.inverseText, shadow = 0.dp) {
                 ButtonText("Done")
@@ -280,6 +282,37 @@ fun ExitDialog(gameInProgress: Boolean, onExit: () -> Unit, onStay: () -> Unit) 
             InkButton(onClick = onExit, modifier = Modifier.fillMaxWidth(), fill = c.paper, contentColor = c.rose, shadow = 0.dp) {
                 ButtonText("Exit")
             }
+        }
+    }
+}
+
+/** A yes/no question for something that can't be undone, e.g. clearing the history. */
+@Composable
+fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val c = Chess.colors
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .widthIn(max = 340.dp)
+                .ink(c.paper, c.line, RoundedCornerShape(20.dp), border = 3.dp, shadow = 5.dp)
+                .padding(horizontal = 22.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(message, fontSize = 14.sp, color = c.inkSoft, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            InkButton(onClick = onConfirm, modifier = Modifier.fillMaxWidth(), fill = c.rose, contentColor = Color.White, shadow = 3.dp) {
+                ButtonText(confirmLabel)
+            }
+            Text(
+                "Cancel",
+                Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = onDismiss).padding(8.dp),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = c.inkSoft,
+                textDecoration = TextDecoration.Underline,
+            )
         }
     }
 }
@@ -328,6 +361,25 @@ fun LicencesDialog(onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, sub: String, onClick: () -> Unit) {
+    val c = Chess.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(sub, fontSize = 12.sp, color = c.inkSoft)
+        }
+        Icon(ChessIcons.Next, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.inkSoft)
     }
 }
 

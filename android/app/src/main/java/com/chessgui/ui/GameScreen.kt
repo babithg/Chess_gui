@@ -113,7 +113,7 @@ fun GameScreen(vm: GameViewModel) {
                             modifier = Modifier.width(boardSize),
                             fill = c.inverse,
                             contentColor = c.inverseText,
-                        ) { ButtonText("Back to the game") }
+                        ) { ButtonText(if (vm.replaying) "Back to history" else "Back to the game") }
                     }
                 }
             }
@@ -156,7 +156,11 @@ fun GameScreen(vm: GameViewModel) {
         SettingsSheet(
             settings = vm.settings,
             onChange = vm::updateSettings,
-            canEndGame = state.canEndGame,
+            section = when {
+                vm.replaying -> GameSection.NONE
+                state.canEndGame -> GameSection.LIVE
+                else -> GameSection.OVER
+            },
             onEndGame = { showSettings = false; showEndGame = true },
             onNewGame = { showSettings = false; vm.openNewGame() },
             onShowLicences = { showSettings = false; showLicences = true },

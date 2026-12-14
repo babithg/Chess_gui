@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.random.Random
 
-enum class Screen { NEW_GAME, GAME }
+enum class Screen { NEW_GAME, GAME, HISTORY }
 
 data class PlayerInfo(
     val side: Side,
@@ -89,6 +89,7 @@ data class EndGameOptions(val resignLabel: String, val message: String, val canD
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private val sound = SoundPlayer()
+    private val history = HistoryStore(app)
 
     var screen by mutableStateOf(Screen.NEW_GAME)
         private set
@@ -111,6 +112,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     val hasGame: Boolean get() = game != null
 
+    /** Past games, newest first, and the players ranked by wins. */
+    var historyGames by mutableStateOf(history.games)
+        private set
+    var leaderboard by mutableStateOf(history.leaderboard())
+        private set
+    /** An old game from the history is open in review mode (read-only). */
+    var replaying by mutableStateOf(false)
+        private set
+
     /** A game is open and not finished. A finished game stays finished: no going back to it, no take-back. */
     val hasLiveGame: Boolean get() = game?.isOver == false
 
@@ -120,6 +130,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var level = Level.MEDIUM
     private var humanSide = Side.WHITE
     private var names = mapOf(Side.WHITE to "White", Side.BLACK to "Black")
+    /** Your name in a game against the computer. */
+    private var humanName = "You"
+    /** The game already saved to the history, so it's never saved twice. */
+    private var recordedGame: Game? = null
     private var flipped = false
     private var selected: Int? = null
     /** null = live game; otherwise the index of the move being looked at (-1 = start). */
@@ -176,8 +190,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         mode = s.mode
         level = s.level
         var intro: String
+        replaying = false
         if (mode == Mode.COMPUTER) {
             humanSide = first
+            humanName = cleanName(s.humanName, "You")
             intro = if (first == Side.WHITE) "You play White. Your move." else "You play Black. The computer moves first."
         } else {
             val p1 = cleanName(s.name1, "Player 1")
@@ -206,7 +222,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         raw.trim().replace(Regex("\\s+"), " ").take(20).ifEmpty { fallback }
 
     private fun name(side: Side): String =
-        if (mode == Mode.COMPUTER) (if (side == humanSide) "You" else "Computer") else names.getValue(side)
+        if (mode == Mode.COMPUTER) {
+            if (side != humanSide) "Computer" else if (replaying) humanName else "You"
+        } else names.getValue(side)
 
     // ------------------------------------------------------------------
     // Moving
@@ -411,6 +429,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         clock.pause(now())
         refresh()
         val result = g.result ?: return
+        saveToHistory(g, result)
         gameOverJob?.cancel()
         gameOverJob = viewModelScope.launch {
             delay(500)
@@ -464,6 +483,86 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 GameOverInfo(title, detail, Piece(PieceType.KING, winner), celebrate = !humanLost)
             }
         }
+    }
+
+    private fun saveToHistory(g: Game, result: GameResult) {
+        if (replaying || recordedGame === g) return
+        recordedGame = g
+        val (winner, reason) = HistoryStore.resultOf(result)
+        val computer = "Computer (${level.label})"
+        history.add(
+            GameRecord(
+                endedAt = System.currentTimeMillis(),
+                mode = mode,
+                white = if (mode == Mode.COMPUTER) (if (humanSide == Side.WHITE) humanName else computer) else names.getValue(Side.WHITE),
+                black = if (mode == Mode.COMPUTER) (if (humanSide == Side.BLACK) humanName else computer) else names.getValue(Side.BLACK),
+                level = if (mode == Mode.COMPUTER) level else null,
+                humanSide = if (mode == Mode.COMPUTER) humanSide else null,
+                clock = clock.preset,
+                winner = winner,
+                reason = reason,
+                moves = g.moves.map { it.move.uci },
+            ),
+        )
+        historyGames = history.games
+        leaderboard = history.leaderboard()
+    }
+
+    // ------------------------------------------------------------------
+    // History
+    // ------------------------------------------------------------------
+
+    fun openHistory() {
+        screen = Screen.HISTORY
+    }
+
+    fun closeHistory() {
+        screen = Screen.NEW_GAME
+    }
+
+    fun clearHistory() {
+        history.clear()
+        historyGames = history.games
+        leaderboard = history.leaderboard()
+    }
+
+    /** Open an old game in review mode, at the start, ready to step or auto-play through. */
+    fun replay(record: GameRecord) {
+        val g = HistoryStore.rebuild(record) ?: run { showToast("This game can't be replayed."); return }
+        if (g.moves.isEmpty()) return
+        aiJob?.cancel(); autoJob?.cancel(); gameOverJob?.cancel(); clockJob?.cancel()
+        thinking = false
+        gameOver = null
+        promotion = null
+        selected = null
+        anim = null
+        replaying = true
+        mode = record.mode
+        if (record.mode == Mode.COMPUTER) {
+            level = record.level ?: Level.MEDIUM
+            humanSide = record.humanSide ?: Side.WHITE
+            humanName = record.name(humanSide)
+        } else {
+            names = mapOf(Side.WHITE to record.white, Side.BLACK to record.black)
+        }
+        game = g
+        recordedGame = g
+        clock = ChessClock(ClockPreset.OFF)   // clock times aren't kept in the history
+        flipped = record.mode == Mode.COMPUTER && humanSide == Side.BLACK
+        reviewIndex = null
+        screen = Screen.GAME
+        jumpTo(-1)
+    }
+
+    /** Leave a replayed game and go back to the history list. */
+    private fun leaveReplay() {
+        autoJob?.cancel()
+        replaying = false
+        game = null
+        reviewIndex = null
+        anim = null
+        refresh()
+        screen = Screen.HISTORY
     }
 
     fun dismissGameOver() {
@@ -546,6 +645,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun exitReview() {
+        if (replaying) { leaveReplay(); return }
         if (reviewIndex == null) return
         autoJob?.cancel()
         reviewIndex = null
@@ -585,7 +685,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         autoJob?.cancel()
         val g = game ?: return
         val idx = reviewIndex ?: return
-        if (idx < g.moves.lastIndex) jumpTo(idx + 1, animate = true) else exitReview()
+        if (idx < g.moves.lastIndex) jumpTo(idx + 1, animate = true) else if (!replaying) exitReview()
     }
 
     fun reviewLast() {

@@ -19,6 +19,8 @@ data class Setup(
     val clock: ClockPreset = ClockPreset.OFF,
     val name1: String = "",
     val name2: String = "",
+    /** Your name in games against the computer (for the history and leaderboard). */
+    val humanName: String = "",
 ) {
     val side: SideChoice get() = if (mode == Mode.COMPUTER) sideVsComputer else sideVsFriend
 }
@@ -46,6 +48,7 @@ class Prefs(context: Context) {
         clock = enumOr("clock", ClockPreset.OFF),
         name1 = sp.getString("name1", "") ?: "",
         name2 = sp.getString("name2", "") ?: "",
+        humanName = sp.getString("name.human", "") ?: "",
     )
 
     fun saveSetup(s: Setup) {
@@ -57,6 +60,7 @@ class Prefs(context: Context) {
             .putString("clock", s.clock.name)
             .putString("name1", s.name1.trim())
             .putString("name2", s.name2.trim())
+            .putString("name.human", s.humanName.trim())
             .apply()
     }
 

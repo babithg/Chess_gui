@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chessgui.ui.ExitDialog
 import com.chessgui.ui.GameScreen
+import com.chessgui.ui.HistoryScreen
 import com.chessgui.ui.NewGameScreen
 import com.chessgui.ui.theme.ChessTheme
 import com.chessgui.ui.theme.Chess
@@ -62,6 +63,7 @@ private fun ChessApp(activity: ComponentActivity) {
         when (vm.screen) {
             Screen.NEW_GAME -> NewGameScreen(vm)
             Screen.GAME -> GameScreen(vm)
+            Screen.HISTORY -> HistoryScreen(vm)
         }
 
         if (askExit) {

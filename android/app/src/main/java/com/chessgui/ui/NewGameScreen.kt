@@ -25,6 +25,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,13 +45,14 @@ import com.chessgui.engine.Level
 import com.chessgui.engine.Piece
 import com.chessgui.engine.PieceType
 import com.chessgui.engine.Side
-import com.chessgui.ui.theme.Appearance
 import com.chessgui.ui.theme.Chess
 
 @Composable
 fun NewGameScreen(vm: GameViewModel) {
     val c = Chess.colors
     val s = vm.setup
+    var showSettings by remember { mutableStateOf(false) }
+    var showLicences by remember { mutableStateOf(false) }
     BackHandler(enabled = vm.hasLiveGame) { vm.backToGame() }
 
     Column(
@@ -70,13 +75,7 @@ fun NewGameScreen(vm: GameViewModel) {
                     Text("Chess", fontSize = 36.sp, fontWeight = FontWeight.Bold)
                     Text("Who are you playing against?", fontSize = 16.sp, color = c.inkSoft)
                 }
-                // Light / dark switch, like the sun/moon button in the web game's header.
-                val dark = c.isDark
-                CircleIconButton(
-                    icon = if (dark) ChessIcons.Sun else ChessIcons.Moon,
-                    description = if (dark) "Switch to light mode" else "Switch to dark mode",
-                    onClick = { vm.updateSettings { it.copy(appearance = if (dark) Appearance.LIGHT else Appearance.DARK) } },
-                )
+                CircleIconButton(ChessIcons.Settings, "Settings", onClick = { showSettings = true })
                 if (vm.hasLiveGame) {
                     Spacer(Modifier.width(8.dp))
                     CircleIconButton(ChessIcons.Close, "Back to the game", onClick = vm::backToGame)
@@ -100,6 +99,10 @@ fun NewGameScreen(vm: GameViewModel) {
                     onClick = { vm.updateSetup { it.copy(mode = Mode.FRIEND) } },
                     modifier = Modifier.weight(1f),
                 )
+            }
+
+            if (s.mode == Mode.COMPUTER) {
+                NameField("Your name", s.humanName, "You", Modifier.fillMaxWidth()) { v -> vm.updateSetup { it.copy(humanName = v.take(20)) } }
             }
 
             if (s.mode == Mode.FRIEND) {
@@ -155,6 +158,20 @@ fun NewGameScreen(vm: GameViewModel) {
             shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(vertical = 16.dp),
         ) { ButtonText("Start game", size = 18, weight = FontWeight.Bold) }
+    }
+
+    if (showSettings) {
+        SettingsSheet(
+            settings = vm.settings,
+            onChange = vm::updateSettings,
+            section = GameSection.NONE,
+            onShowHistory = { showSettings = false; vm.openHistory() },
+            onShowLicences = { showSettings = false; showLicences = true },
+            onDismiss = { showSettings = false },
+        )
+    }
+    if (showLicences) {
+        LicencesDialog(onDismiss = { showLicences = false })
     }
 }
 
